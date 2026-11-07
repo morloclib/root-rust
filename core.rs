@@ -18,6 +18,8 @@ use std::collections::VecDeque;
 // ===========================================================================
 
 pub fn morloc_not(x: bool) -> bool { !x }
+pub fn morloc_isNull<A>(x: &Option<A>) -> bool { x.is_none() }
+pub fn morloc_require<A: Clone>(x: &Option<A>) -> A { x.clone().expect("require: the optional is Null") }
 
 // idrust: force a value through the Rust pool (mostly for testing).
 pub fn morloc_id<A: Clone>(x: &A) -> A { x.clone() }

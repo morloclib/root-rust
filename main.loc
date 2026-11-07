@@ -44,6 +44,8 @@ instance Sizeable Str
 source Rust from "core.rs"
     ( "morloc_id" as idrust
     , "morloc_not" as not
+    , "morloc_isNull" as isNull
+    , "morloc_require" as require
     , "morloc_zipWith" as zipWith
     , "morloc_sort" as sort
     , "morloc_sortBy" as sortBy
@@ -65,11 +67,39 @@ source Rust from "core.rs"
     , "morloc_rangeStep" as rangeStep
     )
 
-instance Eq a where
-  source Rust from "core.rs" ("morloc_eq" as (==))
+instance Eq Int
+       , Eq I8
+       , Eq I16
+       , Eq I32
+       , Eq I64
+       , Eq U8
+       , Eq U16
+       , Eq U32
+       , Eq U64
+       , Eq Real
+       , Eq F32
+       , Eq F64
+       , Eq Str
+       , Eq Bool where
+  %inline
+  source Rust from "core.rs" ((==), (!=))
 
-instance Ord a where
-  source Rust from "core.rs" ("morloc_le" as (<=))
+instance Ord Int
+       , Ord I8
+       , Ord I16
+       , Ord I32
+       , Ord I64
+       , Ord U8
+       , Ord U16
+       , Ord U32
+       , Ord U64
+       , Ord Real
+       , Ord F32
+       , Ord F64
+       , Ord Str
+       , Ord Bool where
+  %inline
+  source Rust from "core.rs" ((<), (<=), (>), (>=))
 
 instance Integral Int
        , Integral I8
