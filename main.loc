@@ -196,6 +196,7 @@ instance Foldable List where
     ( "morloc_fold_vec" as fold
     , "morloc_fold1_vec" as fold1
     , "morloc_safe_fold1_vec" as safeFold1
+    , "morloc_length_vec" as length
     )
 
 instance Foldable Deque where
@@ -203,6 +204,7 @@ instance Foldable Deque where
     ( "morloc_fold_deque" as fold
     , "morloc_fold1_deque" as fold1
     , "morloc_safe_fold1_deque" as safeFold1
+    , "morloc_length_deque" as length
     )
 
 instance Indexable List where

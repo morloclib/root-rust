@@ -314,6 +314,14 @@ pub fn morloc_fold_deque<B: Clone, A, F: Fn(&B, &A) -> B>(f: F, init: &B, xs: &V
     xs.iter().fold(init.clone(), |acc, x| f(&acc, x))
 }
 
+pub fn morloc_length_vec<A>(xs: &[A]) -> i64 {
+    xs.len() as i64
+}
+
+pub fn morloc_length_deque<A>(xs: &VecDeque<A>) -> i64 {
+    xs.len() as i64
+}
+
 pub fn morloc_fold1_vec<A: Clone, F: Fn(&A, &A) -> A>(f: F, xs: &[A]) -> A {
     let mut it = xs.iter();
     let mut acc = it
