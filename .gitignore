@@ -1,4 +1,4 @@
 build.err
 obs.err
-test-build
-test
+/test/test-build
+/test/test

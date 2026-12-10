@@ -1,4 +1,4 @@
-module test-root-rust (test)
+module root-rust.test (test)
 
 import root.test (rootSuite)
 import root-rust
