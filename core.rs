@@ -125,6 +125,8 @@ pub fn morloc_to_real<A: MorlocReal>(x: &A) -> f64 { x.m_to_real() }
 // TotalInto: lossless widening. The set of instances guarantees the `as` cast
 // is exact, so a plain cast is correct.
 pub trait MorlocInto: Copy {
+    fn as_u8(self) -> u8;
+    fn as_i8(self) -> i8;
     fn as_u16(self) -> u16;
     fn as_u32(self) -> u32;
     fn as_u64(self) -> u64;
@@ -136,6 +138,8 @@ pub trait MorlocInto: Copy {
 }
 macro_rules! impl_into {
     ($($t:ty),*) => {$(impl MorlocInto for $t {
+        fn as_u8(self) -> u8 { self as u8 }
+        fn as_i8(self) -> i8 { self as i8 }
         fn as_u16(self) -> u16 { self as u16 }
         fn as_u32(self) -> u32 { self as u32 }
         fn as_u64(self) -> u64 { self as u64 }
@@ -147,7 +151,21 @@ macro_rules! impl_into {
     })*};
 }
 impl_into!(i8, i16, i32, i64, u8, u16, u32, u64, f32, f64);
+impl MorlocInto for bool {
+    fn as_u8(self) -> u8 { self as u8 }
+    fn as_i8(self) -> i8 { self as i8 }
+    fn as_u16(self) -> u16 { self as u16 }
+    fn as_u32(self) -> u32 { self as u32 }
+    fn as_u64(self) -> u64 { self as u64 }
+    fn as_i16(self) -> i16 { self as i16 }
+    fn as_i32(self) -> i32 { self as i32 }
+    fn as_i64(self) -> i64 { self as i64 }
+    fn as_f32(self) -> f32 { self as u8 as f32 }
+    fn as_f64(self) -> f64 { self as u8 as f64 }
+}
 
+pub fn morloc_into_u8<F: MorlocInto>(x: &F) -> u8 { x.as_u8() }
+pub fn morloc_into_i8<F: MorlocInto>(x: &F) -> i8 { x.as_i8() }
 pub fn morloc_into_u16<F: MorlocInto>(x: &F) -> u16 { x.as_u16() }
 pub fn morloc_into_u32<F: MorlocInto>(x: &F) -> u32 { x.as_u32() }
 pub fn morloc_into_u64<F: MorlocInto>(x: &F) -> u64 { x.as_u64() }
