@@ -1,6 +1,6 @@
 module root-rust.test (test)
 
-import root.test (rootSuite)
+import root.test (rootSuite64)
 import root-rust
 
-test = rootSuite True
+test = rootSuite64
