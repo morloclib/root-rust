@@ -71,7 +71,24 @@ pub trait MorlocPow: Copy {
 }
 macro_rules! impl_pow_int {
     ($($t:ty),*) => {$(impl MorlocPow for $t {
-        fn m_pow(self, e: Self) -> Self { self.pow(e as u32) }
+        #[allow(unused_comparisons)]
+        fn m_pow(self, e: Self) -> Self {
+            if e < 0 {
+                rustmorloc::morloc_throw(format!("integer power with a negative exponent: {} ** {}", self, e));
+            }
+            if let Some(e) = u32::try_from(e).ok() {
+                return self.pow(e);
+            }
+            let (mut base, mut e, mut acc) = (self, e, 1);
+            while e > 0 {
+                if e & 1 == 1 {
+                    acc = <$t>::wrapping_mul(acc, base);
+                }
+                base = base.wrapping_mul(base);
+                e >>= 1;
+            }
+            acc
+        }
     })*};
 }
 macro_rules! impl_pow_float {
@@ -455,10 +472,11 @@ pub trait MorlocToIndex {
 macro_rules! impl_to_index {
     ($($t:ty),*) => {$(
         impl MorlocToIndex for $t {
-            fn m_to_index(&self) -> Option<i64> { Some(*self as i64) }
+            // A U64 past the largest I64 is past the end of any list.
+            fn m_to_index(&self) -> Option<i64> { Some(i64::try_from(*self).unwrap_or(i64::MAX)) }
         }
         impl MorlocToIndex for Option<$t> {
-            fn m_to_index(&self) -> Option<i64> { self.map(|v| v as i64) }
+            fn m_to_index(&self) -> Option<i64> { self.as_ref().and_then(|v| v.m_to_index()) }
         }
     )*};
 }
@@ -510,9 +528,15 @@ pub fn morloc_slice<A: Clone>(
         i = i.clamp(-1, n - 1);
         j = j.clamp(-1, n - 1);
     }
-    let mut out = Vec::new();
+    if k == 1 {
+        return xs.get(i as usize..j as usize).unwrap_or_default().to_vec();
+    }
+    // No longer a step reaches another element, and none can overflow.
+    let k = k.clamp(-n.max(1), n.max(1));
+    let count = if (k > 0) == (i < j) { ((j - i).unsigned_abs()).div_ceil(k.unsigned_abs()) as usize } else { 0 };
+    let mut out = Vec::with_capacity(count);
     let mut p = i;
-    while (k > 0 && p < j) || (k < 0 && p > j) {
+    for _ in 0..count {
         out.push(xs[p as usize].clone());
         p += k;
     }
@@ -537,8 +561,22 @@ pub fn morloc_zipWith<A, B, C, F: Fn(&A, &B) -> C>(f: F, xs: &[A], ys: &[B]) -> 
 // sortBy takes an arbitrary user predicate. A merge sort has no such
 // requirement -- any predicate yields a permutation of the input -- and it is
 // stable, so equal elements keep their input order.
+//
+// An element that owns memory is sorted by reference and cloned once, into
+// its place; the clone of any other is a plain copy.
 fn morloc_merge_sort_by<A: Clone, F: Fn(&A, &A) -> bool>(xs: &[A], first: F) -> Vec<A> {
-    let mut src = xs.to_vec();
+    if std::mem::needs_drop::<A>() {
+        morloc_merge_sort_refs(xs, first).into_iter().cloned().collect()
+    } else {
+        morloc_merge_sort_vec(xs.to_vec(), first)
+    }
+}
+
+fn morloc_merge_sort_refs<A, F: Fn(&A, &A) -> bool>(xs: &[A], first: F) -> Vec<&A> {
+    morloc_merge_sort_vec(xs.iter().collect(), |a: &&A, b: &&A| first(a, b))
+}
+
+fn morloc_merge_sort_vec<A: Clone, F: Fn(&A, &A) -> bool>(mut src: Vec<A>, first: F) -> Vec<A> {
     let n = src.len();
     let mut dst = src.clone();
     let mut width = 1;
@@ -680,8 +718,18 @@ pub fn morloc_unique<A: PartialEq + Clone>(xs: &[A]) -> Vec<A> {
 // occurrence of a key together first. PartialOrd for the same reason as
 // morloc_sort -- a Real key must work.
 pub fn morloc_groupSort<A: PartialOrd + Clone, B: Clone>(xs: &[(A, B)]) -> Vec<(A, Vec<B>)> {
-    let sorted = morloc_merge_sort_by(xs, |x, y| x.0 <= y.0);
+    let first = |x: &(A, B), y: &(A, B)| x.0 <= y.0;
     let mut out: Vec<(A, Vec<B>)> = Vec::new();
+    if std::mem::needs_drop::<(A, B)>() {
+        for (a, b) in morloc_merge_sort_refs(xs, first) {
+            match out.last_mut() {
+                Some((key, vals)) if key == a => vals.push(b.clone()),
+                _ => out.push((a.clone(), vec![b.clone()])),
+            }
+        }
+        return out;
+    }
+    let sorted = morloc_merge_sort_vec(xs.to_vec(), first);
     for (a, b) in sorted {
         match out.last_mut() {
             Some((key, vals)) if *key == a => vals.push(b),
